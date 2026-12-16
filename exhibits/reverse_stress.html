@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DB USA · Reverse stress test</title>
+<style>
+:root{color-scheme:light;--ink:#172f47;--muted:#4e6574;--green:#146c65;--rust:#a94b2b;--line:#d1dcdd}
+*{box-sizing:border-box}body{background:#f4f5f1;color:var(--ink);font:16px/1.5 'Source Sans 3',Arial,sans-serif;margin:0}
+main{max-width:1080px;margin:auto;padding:40px 26px}header{border-top:4px solid var(--ink);border-bottom:1px solid var(--line);padding:20px 0}
+h1{font:normal clamp(30px,5vw,52px)/1.08 Georgia,serif;margin:6px 0 12px}header p,footer,p{margin:0;color:var(--muted)}
+h2{font:normal 24px/1.3 Georgia,serif;margin:0 0 14px}section{background:#fff;border:1px solid var(--line);padding:22px}
+.layout{display:grid;grid-template-columns:minmax(240px,.72fr) minmax(360px,1.6fr);gap:16px;margin:20px 0}
+label{display:block;font-weight:600;font-size:14px;margin:19px 0 4px}select{width:100%;font:inherit;padding:7px;border:1px solid var(--line);color:var(--ink);background:white}
+output{float:right;font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:var(--green);margin:10px 0}
+.summary{display:flex;gap:32px;flex-wrap:wrap}.summary small{display:block;color:var(--muted);font-size:13px}.summary strong{font-size:27px}
+svg{width:100%;height:auto;margin-top:8px;display:block}.note,footer{font-size:13px}.note{border-top:1px solid var(--line);padding-top:12px}
+footer{max-width:850px}a{color:var(--green)}button{margin-top:16px;padding:7px 12px;background:white;border:1px solid var(--line);color:var(--ink);font:inherit;cursor:pointer}
+@media(max-width:740px){.layout{grid-template-columns:1fr}main{padding:22px 14px}section{padding:18px}.summary{gap:18px}}
+</style>
+</head>
+<body><main><header><p>DB USA Corporation · 2026 U.S. stress test</p>
+<h1>Reverse stress test</h1><p>How much more loss can each projected balance sheet absorb before it reaches a selected CET1 ratio?</p></header>
+<div class="layout"><section><h2>Scenario assumptions</h2>
+<label for="anchor">Q1 2028 starting estimate</label><select id="anchor"><option value="Fed">Federal Reserve</option><option value="Company">Company-run</option></select>
+<label for="loss">Additional after-tax loss <output for="loss" id="lossValue"></output></label><input type="range" id="loss" min="0" max="4" step=".05" value="0">
+<label for="growth">Change in RWA <output for="growth" id="growthValue"></output></label><input type="range" id="growth" min="-10" max="25" step="1" value="0">
+<label for="threshold">CET1 threshold <output for="threshold" id="thresholdValue"></output></label><input type="range" id="threshold" min="5" max="20" step=".25" value="12">
+<p class="note">The threshold is an analytical assumption. Loss reduces capital dollar for dollar.</p><button id="reset" type="button">Reset scenario</button></section>
+<section><div class="summary" aria-live="polite"><div><small>Stressed CET1</small><strong id="ratio"></strong></div><div><small id="marginLabel">Capital headroom</small><strong id="margin"></strong></div></div>
+<svg id="plot" viewBox="0 0 600 315" role="img" aria-labelledby="plotTitle description"><title id="plotTitle">CET1 capital and risk-weighted assets</title><desc id="description"></desc><g id="marks"></g></svg>
+<p class="note" id="interpretation"></p></section></div>
+<footer>Balances are implied by the rounded published ratios and risk-weighted assets. The shaded area falls below the selected threshold. Both endpoints represent the same quarter. Sources: <a href="https://investor-relations.db.com/files/documents/regulatory-reporting/2026/DBUSACorporationBiennialStressTestDisclosureDFAST2026.pdf">DB USA, figures 4-3 and 4-4</a> and <a href="https://www.federalreserve.gov/publications/files/2026-dfast-results-20260624.pdf#page=43">Federal Reserve, table A.11</a>.</footer></main>
+<script>
+"use strict";
+const estimates = {"Company": {"rwa": 47.6, "capital": 8.472800000000001}, "Fed": {"rwa": 42.1, "capital": 6.1887}};
+const field = id => document.getElementById(id);
+const green = "#146c65", ink = "#172f47", rust = "#a94b2b";
+const x = value => 64 + (value - 35) * 19.2;
+const y = value => 260 - value * 18.8;
+function mark(name, attributes, label) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", name);
+  for (const [key, val] of Object.entries(attributes)) el.setAttribute(key, val);
+  if (label !== undefined) el.textContent = label;
+  field("marks").appendChild(el);
+}
+function label(xPos, yPos, text, anchor="middle", color=ink) {
+  mark("text", {x:xPos, y:yPos, "text-anchor":anchor, fill:color, "font-size":13}, text);
+}
+function draw() {
+  const base = estimates[field("anchor").value];
+  const loss = Number(field("loss").value), growth = Number(field("growth").value);
+  const threshold = Number(field("threshold").value);
+  const rwa = base.rwa * (1 + growth / 100), capital = base.capital - loss;
+  const ratio = 100 * capital / rwa, margin = capital - threshold * rwa / 100;
+  field("lossValue").value = "$" + loss.toFixed(2) + "bn";
+  field("growthValue").value = growth + "%";
+  field("thresholdValue").value = threshold.toFixed(2) + "%";
+  field("ratio").textContent = ratio.toFixed(2) + "%";
+  field("marginLabel").textContent = margin >= 0 ? "Capital headroom" : "Capital shortfall";
+  field("margin").textContent = "$" + Math.abs(margin).toFixed(3) + "bn";
+  field("margin").style.color = margin >= 0 ? green : rust;
+  const sentence = "At $" + rwa.toFixed(2) + "bn of RWA and $" + capital.toFixed(2) +
+    "bn of CET1, the scenario sits " + Math.abs((ratio-threshold)*100).toFixed(0) +
+    " bp " + (margin >= 0 ? "above" : "below") + " the selected threshold.";
+  field("interpretation").textContent = sentence;
+  field("description").textContent = sentence;
+  field("marks").replaceChildren();
+  mark("polygon", {points:[[35,0],[60,0],[60,.6*threshold],[35,.35*threshold]].map(([a,b])=>x(a)+","+y(b)).join(" "), fill:"#f8ebe4"});
+  for (const tick of [0,3,6,9,12]) {
+    mark("line",{x1:x(35),x2:x(60),y1:y(tick),y2:y(tick),stroke:"#dce2e4"});
+    label(52,y(tick)+4,tick,"end");
+  }
+  for (const tick of [35,40,45,50,55,60]) label(x(tick),280,tick);
+  label(64,16,"CET1 capital (USD bn)","start");
+  label(305,305,"Risk-weighted assets (USD bn)");
+  mark("line",{x1:x(35),y1:y(.35*threshold),x2:x(60),y2:y(.6*threshold),stroke:rust,"stroke-width":2});
+  for (const [name, e] of Object.entries(estimates)) {
+    mark("circle",{cx:x(e.rwa),cy:y(e.capital),r:4.8,fill:ink});
+    label(x(e.rwa)-6,y(e.capital)-10,name,"end");
+  }
+  mark("line",{x1:x(base.rwa),y1:y(base.capital),x2:x(rwa),y2:y(capital),stroke:green,"stroke-dasharray":"4 3"});
+  mark("circle",{cx:x(rwa),cy:y(capital),r:8,fill:"none",stroke:green,"stroke-width":2.5});
+  label(x(rwa),y(capital)+24,"Scenario",rwa>56?"end":"middle",green);
+}
+for (const id of ["anchor","loss","growth","threshold"]) field(id).addEventListener("input", draw);
+field("reset").addEventListener("click", () => {
+  field("anchor").value="Fed"; field("loss").value=0; field("growth").value=0; field("threshold").value=12;
+  draw();
+});
+draw();
+</script></body></html>

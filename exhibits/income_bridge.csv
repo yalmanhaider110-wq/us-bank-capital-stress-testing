@@ -1,0 +1,8 @@
+item,company_bn,fed_bn,company_minus_fed_bn
+Pre-provision net revenue,-0.175,-0.5,0.325
+Credit provisions,-0.435,-0.8,0.365
+Trading and counterparty losses,-0.901,-1.0,0.099
+Securities losses,-0.0,-0.0,0.0
+Other losses,-0.0,-0.2,0.2
+Line-to-total rounding,0.0,0.1,-0.1
+Reported pre-tax income,-1.511,-2.4,0.889

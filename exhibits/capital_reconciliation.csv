@@ -1,0 +1,10 @@
+metric,value_usd_bn
+Company implied ending CET1,8.4728
+Fed implied ending CET1,6.1887
+Company minus Fed,2.2841
+Pre-tax income differential,0.889
+Remaining difference,1.3951
+Rounding lower bound on capital gap,2.223
+Rounding upper bound on capital gap,2.3452
+Rounding lower bound on remaining difference,1.2835
+Rounding upper bound on remaining difference,1.5067
